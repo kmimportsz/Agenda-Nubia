@@ -1,0 +1,13 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+chromium 200
+login OK [ 1280, 1280 ]
+persistência true JS errors 0
+manifest 0 standalone [ '192x192', '512x512' ]
+installability [ 'in-incognito' ]
+PWA installed true
+200
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+webkit 200
+login OK [ 390, 390 ]
+persistência true JS errors 0
+200

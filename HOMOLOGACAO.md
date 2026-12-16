@@ -1,10 +1,10 @@
 # Homologação da Agenda Núbia
 
-**Situação** — candidata local. A publicação comercial continua bloqueada.
+**Situação** — publicada para homologação física.
 
 ## Evidências reproduzíveis
 
-A base foi o commit 6283cbedfda470ed30373f687d7d065f17b96070 do repositório kmimportsz/Agenda-Nubia. O conector Cloudflare confirmou agenda-nubia no ID informado, com zero tabelas no momento da consulta. A implementação e as verificações de gravação usaram exclusivamente dados inventados e armazenamento local.
+A base foi o commit 6283cbedfda470ed30373f687d7d065f17b96070 do repositório kmimportsz/Agenda-Nubia. O conector Cloudflare confirmou agenda-nubia no ID informado, com zero tabelas no momento da consulta. A homologação usou dados inventados no emulador e no D1 publicado, com limpeza posterior.
 
 | Ensaio | Resultado observado |
 | --- | --- |
@@ -27,10 +27,16 @@ O cliente usa somente /api na própria origem para dados. A API aceita POST JSON
 
 Nenhuma operação foi dirigida a arquivos, repositório, dados, credenciais ou serviços da Agenda Gaby. O histórico deste trabalho está no repositório da Núbia. A verificação atesta o escopo das operações executadas, sem auditoria independente de recursos alheios.
 
-## Pendências que impedem a liberação
+## Homologação da publicação
+
+- [Entrada Pages](https://kmimportsz.github.io/Agenda-Nubia/) e [Worker](https://agenda-nubia.km-prospect-ai-app.workers.dev/) verificados por HTTPS. O Worker publicado recebeu a versão bbd3cc5b276d40ccb4d4e194b51d22ff. Acesso pelo campo manual no Chromium e por fragmento no WebKit. Reabertura autenticada, service worker ativo e zero erros JavaScript observados. Instalação e desinstalação via protocolo de desenvolvimento do Chrome em perfil de teste. O modo anônimo restringe o convite normal de instalação.
+- Duas sessões independentes no Worker escreveram e consultaram o mesmo atendimento fictício. A leitura após sair e entrar recuperou a versão 2. Sem sessão ou com chave inválida a API respondeu 401.
+- [Backup acionado pelo GitHub](https://github.com/kmimportsz/Agenda-Nubia/actions/runs/49696439159) com assinatura OIDC. Os cinco documentos do D1 remoto foram restaurados em Miniflare isolado e comparados integralmente. Após limpeza, a consulta registrou zero documentos ativos, zero cópias fictícias, uma chave cadastrada e zero sessões. A primeira execução pelo horário diário ainda precisa ser observada.
+- A conta já atingiu cinco agendamentos gratuitos na Cloudflare. O fluxo backup.yml executa diariamente às 06h15 UTC no GitHub e só pode solicitar uma cópia. Nenhum agendamento de outra aplicação foi modificado.
+
+## Pendências e limites
 
 - Validar Safari em iPhone físico, instalação pela tela de início, armazenamento após encerramento do aplicativo, retomada e reconexão. Repetir em Android físico. WebKit no Linux não substitui o Safari no iOS.
 - As edições de atendimentos têm fila offline. Metas, recebimentos e lista de espera podem ser consultados no cache. Alterações nesses dados, bloqueios e consulta atualizada exigem conexão. A cópia offline dos dados fica no armazenamento local do navegador sem criptografia adicional do aplicativo.
 - Validar as cotas gratuitas de CPU, leituras, escritas e armazenamento com volume representativo na Cloudflare. O Worker lê o conjunto de registros de negócio quando a revisão muda. O histórico e os recibos crescem com o uso. A homologação local não mede o limite de CPU do plano.
-- Configurar os segredos do ambiente de implantação, validar Pages, HTTPS, isolamento do domínio e registros do cron. O D1 remoto não recebeu dados de teste. Não foi emitido um link de produção.
-- Confirmar o backup agendado e a recuperação operacional. A cópia de 30 dias no mesmo D1 não é um backup externo.
+- O segredo NUBIA_CF_TOKEN precisa ser configurado para futuras publicações automáticas do Worker. A cópia de 30 dias no mesmo D1 não é um backup externo.

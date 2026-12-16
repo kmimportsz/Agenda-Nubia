@@ -61,16 +61,21 @@ jobs:
     if: github.repository == 'kmimportsz/Agenda-Nubia' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
-      id-token: write
-      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: pages
-      - uses: actions/deploy-pages@v4
-        id: publish
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+      - name: Sincronizar a origem gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin gh-pages
+          tree=$(git rev-parse HEAD:pages)
+          if [ "$tree" != "$(git rev-parse FETCH_HEAD^{tree})" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            commit=$(git commit-tree "$tree" -p FETCH_HEAD -m "Atualiza entrada da Núbia")
+            git push origin "$commit:refs/heads/gh-pages"
+            gh api --method POST repos/kmimportsz/Agenda-Nubia/pages/builds
+          fi
+          curl --fail --silent --show-error https://kmimportsz.github.io/Agenda-Nubia/ | grep -F 'https://agenda-nubia.km-prospect-ai-app.workers.dev/'
