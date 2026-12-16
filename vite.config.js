@@ -7,7 +7,7 @@ export default defineConfig({
   plugins:[{
     name:'agenda-offline',
     generateBundle(_,bundle) {
-      const ns='agenda-nubia-';
+      const ns='nubia-d1-static-v1-';
       const assets=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png',...Object.keys(bundle).map(file=>'./'+file)];
       const cache=ns+createHash('sha256').update(assets.join('|')).digest('hex').slice(0,16);
       this.emitFile({type:'asset',fileName:'sw.js',source:`
@@ -28,7 +28,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' && new URL(request.url).pathname !== '/api') {
     // Keep offline HTML and its assets in the same version; don't force activation
     // during an active editing session. Never substitute the agenda for another route.
     const fallback=()=>caches.open(CACHE).then(cache=>cache.match(request,{ignoreSearch:true,ignoreVary:true}));

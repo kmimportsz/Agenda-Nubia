@@ -1,17 +1,16 @@
-name: Validate and deploy Agenda Núbia
+name: Agenda Núbia
 on:
   push:
-    branches: [main]
+    branches: [main, nubia-d1]
+  pull_request:
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Publish after exclusive backend is configured'
-        type: boolean
-        default: false
 permissions:
   contents: read
+concurrency:
+  group: nubia-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,33 +21,41 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
-          VITE_NUBIA_PROJECT_REF: ${{ vars.VITE_NUBIA_PROJECT_REF }}
-      - name: Verify deployment settings
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
-        env:
-          URL: ${{ vars.VITE_SUPABASE_URL }}
-          KEY: ${{ vars.VITE_SUPABASE_KEY }}
-          REF: ${{ vars.VITE_NUBIA_PROJECT_REF }}
-        run: |
-          node -e 'const {URL,KEY,REF}=process.env;if(!REF||!KEY||URL!=="https://"+REF+".supabase.co")throw Error("Missing exclusive backend");if(!KEY.startsWith("sb_publishable_")){const p=JSON.parse(Buffer.from(KEY.split(".")[1],"base64url"));if(p.role!=="anon"||p.ref!==REF)throw Error("Public project key required")}'
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+      - run: node scripts/check.mjs
+      - run: npx wrangler deploy --dry-run
+  release:
+    if: github.repository == 'kmimportsz/Agenda-Nubia' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NUBIA_APPROVED == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: nubia-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          path: dist
-  deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
-    needs: build
+          node-version: '24'
+          cache: npm
+      - run: npm ci && npm run build && node scripts/check.mjs
+      - name: Migrar D1 e publicar Worker da Núbia
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.NUBIA_CF_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.NUBIA_CF_ACCOUNT }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx wrangler d1 migrations apply agenda-nubia --remote
+          npx wrangler deploy
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+  pages:
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: publish
         uses: actions/deploy-pages@v4

@@ -4,7 +4,6 @@ dist/
 !.env.example
 playwright-report/
 test-results/
-supabase/.temp/
 *.dump
 *.key
 *.age
@@ -12,3 +11,6 @@ supabase/.temp/
 *.sql.enc
 *.pem
 backups/
+
+.wrangler/
+.dev.vars*

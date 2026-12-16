@@ -5,8 +5,8 @@ export function deviceStorage() {
   for (const name of ['localStorage','sessionStorage']) {
     try {
       const area=window[name];
-      area.getItem('agenda-nubia-private-link');
-      const existing=Object.keys(area).some(k=>k.startsWith('agenda-nubia'));
+      area.getItem('nubia-d1-v1-device');
+      const existing=Object.keys(area).some(k=>k.startsWith('nubia-d1-v1'));
       readable=readable||area;
       const probe='__nubia_storage_probe__';
       try {

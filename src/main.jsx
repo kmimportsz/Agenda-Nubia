@@ -189,4 +189,4 @@ class Recovery extends React.Component {
   render(){return this.state.failed?<main className="login"><section className="panel login-panel"><p>Não foi possível abrir esta página.</p><small role="status">Código: {this.state.code}</small><button className="button primary" onClick={()=>window.recoverNubia()}>Recarregar</button></section></main>:this.props.children;}
 }
 createRoot(document.getElementById('root')).render(<Recovery><App/></Recovery>);
-if(import.meta.env.VITE_STAGE!=='true'&&import.meta.env.PROD&&'serviceWorker' in navigator) navigator.serviceWorker.register(new URL('./sw.js',document.baseURI)).catch(()=>{});
+if(import.meta.env.PROD&&'serviceWorker' in navigator) navigator.serviceWorker.register(new URL('./sw.js',document.baseURI)).catch(()=>{});

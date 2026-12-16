@@ -1,5 +1,6 @@
+import {finances} from './finance.js'
 import React,{useEffect,useState,useCallback,useRef} from 'react';
-import {today,isDate,isTime,move,dayLabel,activeRows} from './domain.js';
+import {today,isDate,isTime,move,dayLabel} from './domain.js';
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const label={signal:'Aguardando sinal',availability:'Aguardando disponibilidade',confirmed:'Agendamento confirmado',withdrawn:'Desistência'};
 const services={extensao:'Extensão',manutencao:'Manutenção',indefinido:'A definir'};
@@ -45,28 +46,7 @@ export default function Business({store,rows,pending,children}){
  function importText(value){if(!value.trim())return;setText(value);setConfirmation(null);setDraft({...blank(),...parseRequest(value),price:ticket});setTab('wait');setMessage('Confira os campos identificados antes de salvar. Se o nome ou a data estiverem ausentes ou ambíguos, complete manualmente.');}
  useEffect(()=>{const receive=()=>{const value=readIncoming();if(value)importText(value);};receive();window.addEventListener('hashchange',receive);return()=>window.removeEventListener('hashchange',receive);},[]);
  async function act(operation,payload,after){if(writing.current)return;if(pending||!navigator.onLine){setError('Conecte-se e aguarde a sincronização da agenda.');return;}writing.current=true;++sequence.current;setBusy(true);setError('');setMessage('');try{const result=await store.business(operation,payload);if(operation==='confirm'){await refresh(true);void store.sync();}else {setData(result);if(operation==='delete_wait')void store.sync();}after?.();setMessage(operation==='confirm'?(result.awaiting_time?'Sinal registrado. Aguardando definição do horário.':'Sinal confirmado. Atendimento inserido na agenda.'):operation==='delete_wait'?'Registro excluído da previsão.':'Salvo com sucesso.');}catch(e){setError(e.message||'Não foi possível salvar.');}finally{writing.current=false;setBusy(false);}}
- const waiting=data?.waitlist||[], ledger=new Map((data?.finance||[]).map(f=>[f.appointment_id,f]));
- const goal=(data?.goals||[]).find(g=>g.month===month+'-01')||{month:month+'-01',target:15000,other_revenue:0,ticket:160,version:0};
- const appointments=activeRows(rows).filter(r=>r.day.startsWith(month)).sort((a,b)=>a.day.localeCompare(b.day)||a.time.localeCompare(b.time));
- const ticket=Number(goal.ticket||160);
- const billable=appointments.filter(r=>ledger.has(r.id)||!/^(minha unha|minhas unhas)$/i.test(r.name.trim()));
- const valueFor=r=>{const f=ledger.get(r.id);return f&&!f.estimated?Number(f.price):Math.max(ticket,Number(f?.received||0));};
- const excludedIds=new Set(waiting.filter(w=>w.deleted_at||w.status==='withdrawn').map(w=>w.appointment_id).filter(Boolean));
- const confirmed=billable.filter(r=>!excludedIds.has(r.id)).reduce((sum,r)=>sum+valueFor(r),0);
- const recorded=appointments.reduce((sum,r)=>sum+Number(ledger.get(r.id)?.received||0),0);
- const signals=0;
- const held=0;
- const received=recorded+held+Number(goal.other_revenue)+waiting.filter(w=>!w.deleted_at&&w.status!=='withdrawn'&&w.status!=='confirmed'&&w.preferred_day?.startsWith(month)).reduce((sum,w)=>sum+Number(w.signal_received||0),0);
- const completed=billable.filter(r=>r.status==='done'&&!excludedIds.has(r.id));
- const completedPriced=completed.filter(r=>ledger.has(r.id)&&!ledger.get(r.id).estimated);
- const actualTicket=completedPriced.length?completedPriced.reduce((sum,r)=>sum+Number(ledger.get(r.id).price),0)/completedPriced.length:null;
- const unpriced=billable.filter(r=>!ledger.has(r.id)||ledger.get(r.id).estimated);
- const activeWait=waiting.filter(w=>!w.deleted_at&&['signal','availability'].includes(w.status));
- const monthlyWait=activeWait.filter(w=>w.preferred_day?w.preferred_day.startsWith(month):w.created_at.slice(0,7)===month);
- const waitValue=w=>w.estimated?Math.max(ticket,Number(w.signal_received||0)):Number(w.price);
- const potential=monthlyWait.reduce((sum,w)=>sum+waitValue(w),0);
- const projected=confirmed+Number(goal.other_revenue);
- const percent=Math.min(100,Math.round(projected/Number(goal.target)*100));
+ const {waiting,ledger,goal,appointments,ticket,valueFor,billable,confirmed,recorded,received,completed,completedPriced,actualTicket,activeWait,monthlyWait,waitValue,potential,projected,percent}=finances(data,rows,month)
  const edit=(key,value)=>setDraft(d=>({...d,[key]:value}));
  const confirmEdit=(key,value)=>setConfirmation(d=>({...d,[key]:value}));
  async function verifyTime(){if(!confirmation||checking||!isDate(confirmation.day)||!isTime(confirmation.time)||!Number.isInteger(Number(confirmation.duration))||Number(confirmation.duration)<0||Number(confirmation.duration)>720)return;setChecking(true);setAvailable(null);const key=[confirmation.day,confirmation.time,confirmation.duration].join('|');try{const [answer]=await store.check([{day:confirmation.day,time:confirmation.time}],Number(confirmation.duration),0);setAvailable({key,reason:answer?.reason||null});}catch(e){setAvailable({key,reason:e.message||'Não foi possível consultar.'});}finally{setChecking(false);}}
@@ -78,7 +58,7 @@ export default function Business({store,rows,pending,children}){
  {error&&<p className="warning" role="alert">{error}</p>}{message&&<p className="business-success" role="status">{message}</p>}
  {tab==='goals'?<>
  <div className="panel-title"><div><span className="overline">Seu crescimento</span><h2>Meta mensal</h2></div><input aria-label="Mês da meta" type="month" value={month} onChange={e=>{if(e.target.value){setMonth(e.target.value);setGoalEdit(null);setFinance(null);}}}/></div>
- <div className="goal-hero"><span>Faturamento previsto / meta</span><strong>{money(projected)} <small>de {money(goal.target)}</small></strong><div className="goal-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i key={month} style={{width:percent+'%'}}><span aria-hidden="true"/></i></div><p>{percent}% da meta prevista · faltam {money(Math.max(0,Number(goal.target)-projected))}</p></div>
+ <div className="goal-hero"><span>Faturamento previsto / meta</span><strong>{money(projected)} <small>de {money(goal.target)}</small></strong><div className="goal-progress" role="progressbar" aria-label="Percentual da meta mensal" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i key={month} style={{width:percent+'%'}}><span aria-hidden="true"/></i></div><p>{percent}% da meta prevista · faltam {money(Math.max(0,Number(goal.target)-projected))}</p></div>
  <div className="business-grid"><div><span>Valor dos agendamentos confirmados</span><strong>{money(confirmed)}</strong><small>{billable.length} atendimentos · valores reais e estimados</small></div><div><span>Saldo previsto dos agendamentos</span><strong>{money(Math.max(0,confirmed-recorded))}</strong></div><div><span>Recebido registrado</span><strong>{money(received)}</strong><small>Sem duplicar sinais</small></div><div><span>Potencial da lista de espera</span><strong>{money(potential)}</strong><small>{monthlyWait.length} interessada(s), não confirmado</small></div></div>
  <div className="business-grid"><div><span>Ticket médio realizado</span><strong>{actualTicket===null?'—':money(actualTicket)}</strong><small>{completedPriced.length} de {completed.length} atendimentos concluídos com preço real</small></div><div><span>Ticket estimado configurado</span><strong>{money(ticket)}</strong><small>Usado nas previsões, não no ticket realizado</small></div></div>
  <div className="business-actions"><button className="button secondary" disabled={!data||busy} onClick={()=>setGoalEdit({...goal})}>Editar meta e ticket médio</button><button className="button secondary" onClick={()=>setTab('wait')}>Ver lista de espera</button></div>

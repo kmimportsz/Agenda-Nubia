@@ -13,20 +13,5 @@
     <meta name="description" content="Agenda privada de atendimentos da Nubia.">
   </head>
   <body><div id="root"><div id="boot" style="padding:3rem 1rem;text-align:center;font:16px system-ui;color:#74394c">Carregando…</div></div>
-  <script>
-    window.recoverNubia=function(){
-      var url=new URL(location.href);
-      url.searchParams.set('atualizar',Date.now());
-      location.replace(url.href);
-    };
-    function bootRecovery(){
-      var boot=document.getElementById('boot');
-      if(boot)boot.innerHTML='A página demorou para abrir. <button style="padding:14px" onclick="recoverNubia()">Tentar novamente</button>';
-    }
-    window.addEventListener('error',function(event){
-      if(event.target&&event.target.tagName==='SCRIPT')bootRecovery();
-    },true);
-    window.addEventListener('vite:preloadError',bootRecovery);
-    setTimeout(bootRecovery,8000);
-  </script><script type="module" src="/src/main.jsx"></script></body>
+  <script type="module" src="/src/boot.js"></script><script type="module" src="/src/main.jsx"></script></body>
 </html>
