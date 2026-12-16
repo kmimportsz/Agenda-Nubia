@@ -6,7 +6,11 @@ const workflow =
 const audience = "urn:agenda-nubia:daily-backup";
 function decode(part) {
   return Uint8Array.from(
-    atob(part.replace(/-/g, "+").replace(/_/g, "/")),
+    atob(
+      (part + "=".repeat((4 - (part.length % 4)) % 4))
+        .replace(/-/g, "+")
+        .replace(/_/g, "/"),
+    ),
     (c) => c.charCodeAt(0),
   );
 }
@@ -40,13 +44,21 @@ export async function authorized(request) {
       return false;
     const res = await fetch(issuer + "/.well-known/jwks", {
       redirect: "error",
+      headers: {
+        "User-Agent": "Agenda-Nubia-Backup/1.0",
+        Accept: "application/json",
+      },
       cf: { cacheTtl: 600, cacheEverything: true },
     });
-    if (!res.ok) return false;
+    if (!res.ok)
+      throw Object.assign(new Error("JWKS HTTP " + res.status), {
+        status: 503,
+      });
     const jwk = (await res.json()).keys.find(
       (k) => k.kid === kid && k.kty === "RSA",
     );
-    if (!jwk) return false;
+    if (!jwk)
+      throw Object.assign(new Error("JWKS key unavailable"), { status: 503 });
     const key = await crypto.subtle.importKey(
       "jwk",
       jwk,
@@ -60,7 +72,10 @@ export async function authorized(request) {
       decode(sig),
       new TextEncoder().encode(head + "." + body),
     );
-  } catch {
+  } catch (e) {
+    if (e.status === 503) throw e;
+    if (e.name === "DataError")
+      throw Object.assign(new Error("JWKS data"), { status: 503 });
     return false;
   }
 }
