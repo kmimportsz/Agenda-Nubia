@@ -1,0 +1,54 @@
+name: Validate and deploy Agenda Núbia
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish after exclusive backend is configured'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+          VITE_NUBIA_PROJECT_REF: ${{ vars.VITE_NUBIA_PROJECT_REF }}
+      - name: Verify deployment settings
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_KEY }}
+          REF: ${{ vars.VITE_NUBIA_PROJECT_REF }}
+        run: |
+          node -e 'const {URL,KEY,REF}=process.env;if(!REF||!KEY||URL!=="https://"+REF+".supabase.co")throw Error("Missing exclusive backend");if(!KEY.startsWith("sb_publishable_")){const p=JSON.parse(Buffer.from(KEY.split(".")[1],"base64url"));if(p.role!=="anon"||p.ref!==REF)throw Error("Public project key required")}'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        with:
+          path: dist
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
