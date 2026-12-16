@@ -11,3 +11,8 @@ webkit 200
 login OK [ 390, 390 ]
 persistência true JS errors 0
 200
+
+Verificação em perfil persistente
+manifest errors []
+installability []
+Instalada e iniciada true
