@@ -50,6 +50,7 @@ try {
         const base = type === webkit ? host : "http://localhost:8787/";
         await page.goto(base + "#acesso=" + token);
         await button("Agenda").waitFor();
+        await page.getByText("Meta mensal", { exact: true }).waitFor();
         assert.equal(await page.evaluate(() => location.hash.length), 0);
         assert(
           !(await page.evaluate(
@@ -107,6 +108,7 @@ try {
           });
           reopened.setDefaultTimeout(10000);
           await reopened.goto(base);
+          await reopened.getByText("Meta mensal", { exact: true }).waitFor();
           await reopened
             .getByRole("button", { name: "Agenda", exact: true })
             .click();

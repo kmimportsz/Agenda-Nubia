@@ -30,7 +30,7 @@ Nenhuma operação foi dirigida a arquivos, repositório, dados, credenciais ou 
 ## Pendências que impedem a liberação
 
 - Validar Safari em iPhone físico, instalação pela tela de início, armazenamento após encerramento do aplicativo, retomada e reconexão. Repetir em Android físico. WebKit no Linux não substitui o Safari no iOS.
-- As edições de atendimentos têm fila offline. Metas, recebimentos, lista de espera, bloqueios e consulta atualizada exigem conexão. A cópia offline de atendimentos fica no armazenamento local do navegador sem criptografia adicional do aplicativo.
+- As edições de atendimentos têm fila offline. Metas, recebimentos e lista de espera podem ser consultados no cache. Alterações nesses dados, bloqueios e consulta atualizada exigem conexão. A cópia offline dos dados fica no armazenamento local do navegador sem criptografia adicional do aplicativo.
 - Validar as cotas gratuitas de CPU, leituras, escritas e armazenamento com volume representativo na Cloudflare. O Worker lê o conjunto de registros de negócio quando a revisão muda. O histórico e os recibos crescem com o uso. A homologação local não mede o limite de CPU do plano.
 - Configurar os segredos do ambiente de implantação, validar Pages, HTTPS, isolamento do domínio e registros do cron. O D1 remoto não recebeu dados de teste. Não foi emitido um link de produção.
 - Confirmar o backup agendado e a recuperação operacional. A cópia de 30 dias no mesmo D1 não é um backup externo.

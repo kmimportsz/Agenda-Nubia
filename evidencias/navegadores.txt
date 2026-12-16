@@ -1,0 +1,11 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+Chrome [ 346.9000000000233, 1280, 1280, 0, false ]
+offline OK
+Agenda-Nubia.pdf
+Agenda-Nubia.xlsx
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+Pixel 7 [ 281.30000000004657, 412, 412, 0, false ]
+sincronizado
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+iPhone 13 [ 433, 390, 390, 0, false ]
+sincronizado

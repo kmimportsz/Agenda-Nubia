@@ -97,11 +97,31 @@ function createAgenda({ id }) {
       operation === "snapshot" ? { rev: prev?.rev } : payload,
     );
     if (result.unchanged) return prev;
+    if (running && !denied && operation !== "confirm") {
+      try {
+        storage?.setItem(businessKey, JSON.stringify(result));
+      } catch {
+        writeBlocked = true;
+      }
+    }
     lastBusiness = operation === "snapshot" ? result : null;
     return result;
   }
   const prefix = "nubia-d1-v1:" + id + ":";
   const cacheKey = prefix + "cache";
+  const businessKey = prefix + "business";
+  function cachedBusiness() {
+    try {
+      const value = JSON.parse(storage?.getItem(businessKey));
+      if (
+        ["goals", "finance", "waitlist"].every((key) =>
+          Array.isArray(value?.[key]),
+        )
+      )
+        return value;
+    } catch {}
+    return null;
+  }
   const queuePrefix = prefix + "op:";
   const validRow = (r) =>
     typeof r?.id === "string" &&
@@ -336,6 +356,7 @@ function createAgenda({ id }) {
       denied = true;
       try {
         storage?.removeItem(cacheKey);
+        storage?.removeItem(businessKey);
         if (storage?.getItem(accessKey) === id) storage.removeItem(accessKey);
       } catch {
         writeBlocked = true;
@@ -522,6 +543,7 @@ function createAgenda({ id }) {
         location.pathname + location.search,
       );
     storage?.removeItem(cacheKey);
+    storage?.removeItem(businessKey);
     if (storage?.getItem(accessKey) === id) storage.removeItem(accessKey);
   }
   return {
@@ -534,6 +556,7 @@ function createAgenda({ id }) {
     check,
     logout,
     business,
+    cachedBusiness,
     history: (appointment_id) => rpc("history", { appointment_id }),
     undo: forgetUndo,
     importRows: (rows) =>

@@ -35,7 +35,7 @@ function readIncoming(){
  return '';
 }
 export default function Business({store,rows,pending,children}){
- const [tab,setTab]=useState('goals'),[data,setData]=useState(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[draft,setDraft]=useState(null),[text,setText]=useState(''),[confirmation,setConfirmation]=useState(null),[month,setMonth]=useState(today().slice(0,7)),[filter,setFilter]=useState('active'),[finance,setFinance]=useState(null),[goalEdit,setGoalEdit]=useState(null);
+ const [tab,setTab]=useState('goals'),[data,setData]=useState(store.cachedBusiness),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[draft,setDraft]=useState(null),[text,setText]=useState(''),[confirmation,setConfirmation]=useState(null),[month,setMonth]=useState(today().slice(0,7)),[filter,setFilter]=useState('active'),[finance,setFinance]=useState(null),[goalEdit,setGoalEdit]=useState(null);
  const sequence=useRef(0),writing=useRef(false),formRef=useRef(null),confirmRef=useRef(null);
  const [available,setAvailable]=useState(null),[checking,setChecking]=useState(false);
  useEffect(()=>{if(draft?.id)formRef.current?.scrollIntoView({block:'start',behavior:'auto'});},[draft?.id]);
@@ -56,7 +56,8 @@ export default function Business({store,rows,pending,children}){
  <nav className="business-tabs" aria-label="Áreas da agenda">{[['goals','Metas'],['agenda','Agenda'],['wait','Lista de espera']].map(([id,title])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{title}{id==='wait'&&activeWait.length>0&&<b>{activeWait.length}</b>}</button>)}</nav>
  {tab!=='agenda'&&<section className="panel business-panel">
  {error&&<p className="warning" role="alert">{error}</p>}{message&&<p className="business-success" role="status">{message}</p>}
- {tab==='goals'?<>
+ {!navigator.onLine&&data&&<p className="warning">Sem conexão. Valores e lista de espera da última sincronização.</p>}
+ {!data?<p role="status">{navigator.onLine?'Carregando dados financeiros…':'Conecte-se para consultar os dados financeiros.'}</p>:tab==='goals'?<>
  <div className="panel-title"><div><span className="overline">Seu crescimento</span><h2>Meta mensal</h2></div><input aria-label="Mês da meta" type="month" value={month} onChange={e=>{if(e.target.value){setMonth(e.target.value);setGoalEdit(null);setFinance(null);}}}/></div>
  <div className="goal-hero"><span>Faturamento previsto / meta</span><strong>{money(projected)} <small>de {money(goal.target)}</small></strong><div className="goal-progress" role="progressbar" aria-label="Percentual da meta mensal" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i key={month} style={{width:percent+'%'}}><span aria-hidden="true"/></i></div><p>{percent}% da meta prevista · faltam {money(Math.max(0,Number(goal.target)-projected))}</p></div>
  <div className="business-grid"><div><span>Valor dos agendamentos confirmados</span><strong>{money(confirmed)}</strong><small>{billable.length} atendimentos · valores reais e estimados</small></div><div><span>Saldo previsto dos agendamentos</span><strong>{money(Math.max(0,confirmed-recorded))}</strong></div><div><span>Recebido registrado</span><strong>{money(received)}</strong><small>Sem duplicar sinais</small></div><div><span>Potencial da lista de espera</span><strong>{money(potential)}</strong><small>{monthlyWait.length} interessada(s), não confirmado</small></div></div>

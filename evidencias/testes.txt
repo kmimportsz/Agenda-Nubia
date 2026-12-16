@@ -1,0 +1,26 @@
+
+> agenda-nubia@1.0.0 test
+> node --test tests/*.test.js
+
+✔ texto desorganizado traz os 12 registros, seis dias, nomes e horários corretos (17.255453ms)
+✔ cabeçalhos parciais e datas completas, nomes compostos, acentos e WhatsApp (0.659908ms)
+✔ prévia identifica duplicidade, coincidência e proximidade (0.224423ms)
+✔ mil agendamentos preservados e distribuídos por datas (27.986522ms)
+✔ fechamentos e divulgação natalina (9.65909ms)
+✔ ticket realizado, previsão, sinais, cancelados e centavos (0.432691ms)
+▶ Worker e SQLite D1 isolado
+  ✔ autenticação, origem, autorização e logout (31.354325ms)
+  ✔ cadastro, idempotência, edição simultânea, lixeira e recuperação (244.617799ms)
+  ✔ duplicidade, conflito, bloqueio e disponibilidade (115.839152ms)
+  ✔ metas, recebimento, sinal e confirmação atômica (179.357548ms)
+  ✔ importação de mil linhas com ruído (142.858336ms)
+  ✔ backup diário e restauração local (223.551409ms)
+✔ Worker e SQLite D1 isolado (1406.624853ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1767.393434

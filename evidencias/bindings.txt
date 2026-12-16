@@ -1,0 +1,7 @@
+Total Upload: 19.11 KiB / gzip: 6.19 KiB
+Your Worker has access to the following bindings:
+Binding                        Resource         
+env.DB (agenda-nubia)          D1 Database      
+env.ASSETS                     Assets           
+
+--dry-run: exiting now.
