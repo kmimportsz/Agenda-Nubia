@@ -1,3 +1,4 @@
+import { authorized } from "./backup.js";
 import { apply, check } from "./domain.js";
 const cookie = "__Host-nubia";
 const age = 30 * 86400;
@@ -180,11 +181,17 @@ async function api(request, db) {
   check(link, "Acesso restrito.", 401);
   return reply(await execute(db, operation, payload, link.role));
 }
-export default {
+const nubiaWorker = {
   async fetch(request, env) {
     if (new URL(request.url).pathname !== "/api")
       return env.ASSETS.fetch(request);
     try {
+      if (request.headers.has("Authorization")) {
+        if (!(await authorized(request)))
+          return reply({ message: "Acesso restrito." }, 401);
+        await nubiaWorker.scheduled({}, env);
+        return reply({ backup: true });
+      }
       return await api(request, env.DB);
     } catch (e) {
       const status =
@@ -203,10 +210,11 @@ export default {
   async scheduled(event, { DB }) {
     await DB.batch([
       DB.prepare(
-        "INSERT OR IGNORE INTO nubia_backup SELECT date('now'),kind,id,doc FROM nubia_data",
+        "INSERT INTO nubia_backup SELECT date('now'),kind,id,doc FROM nubia_data WHERE NOT EXISTS (SELECT 1 FROM nubia_backup WHERE day=date('now'))",
       ),
       DB.prepare("DELETE FROM nubia_backup WHERE day<date('now','-29 days')"),
       DB.prepare("DELETE FROM nubia_sessions WHERE expires<=unixepoch()"),
     ]);
   },
 };
+export default nubiaWorker;

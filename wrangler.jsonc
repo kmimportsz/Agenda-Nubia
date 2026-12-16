@@ -6,6 +6,6 @@
  "preview_urls":false,
  "observability":{"enabled":false},
  "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":["/api"]},
- "triggers":{"crons":["15 6 * * *"]},
+ "triggers":{"crons":[]},
  "d1_databases":[{"binding":"DB","database_name":"agenda-nubia","database_id":"79c390da-9fd8-4e91-999a-89ae94874797"}]
 }
