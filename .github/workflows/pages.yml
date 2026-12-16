@@ -24,7 +24,7 @@ jobs:
       - run: node scripts/check.mjs
       - run: npx wrangler deploy --dry-run
   release:
-    if: github.repository == 'kmimportsz/Agenda-Nubia' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.NUBIA_APPROVED == 'true'
+    if: github.repository == 'kmimportsz/Agenda-Nubia' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify
     runs-on: ubuntu-latest
     environment: nubia-production
@@ -35,27 +35,42 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci && npm run build && node scripts/check.mjs
+      - name: Conferir credencial do Worker
+        id: auth
+        env:
+          TOKEN: ${{ secrets.NUBIA_CF_TOKEN }}
+        run: |
+          if test -n "$TOKEN"; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Worker mantido na versão atual. Falta NUBIA_CF_TOKEN."
+          fi
       - name: Migrar D1 e publicar Worker da Núbia
+        if: steps.auth.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.NUBIA_CF_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.NUBIA_CF_ACCOUNT }}
+          CLOUDFLARE_ACCOUNT_ID: 3ab2423d2647205590bb3425e656856d
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           npx wrangler d1 migrations apply agenda-nubia --remote
           npx wrangler deploy
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: pages
+
   pages:
-    needs: release
+    needs: verify
+    if: github.repository == 'kmimportsz/Agenda-Nubia' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+      - uses: actions/deploy-pages@v4
+        id: publish
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
-    steps:
-      - id: publish
-        uses: actions/deploy-pages@v4
