@@ -59,7 +59,7 @@ export async function authorized(request) {
       );
     phase = "discovery";
     const res = await fetch(issuer + "/.well-known/jwks", {
-      redirect: "error",
+      redirect: "manual",
       headers: {
         "User-Agent": "Agenda-Nubia-Backup/1.0",
         Accept: "application/json",
@@ -70,6 +70,7 @@ export async function authorized(request) {
       throw Object.assign(new Error("JWKS HTTP " + res.status), {
         status: 503,
       });
+    phase = "jwks";
     const jwk = (await res.json()).keys.find(
       (k) => k.kid === kid && k.kty === "RSA",
     );

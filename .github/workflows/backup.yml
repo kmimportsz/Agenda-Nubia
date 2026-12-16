@@ -24,7 +24,7 @@ jobs:
               jwt = json.load(response)['value']
           req = urllib.request.Request('https://agenda-nubia.km-prospect-ai-app.workers.dev/api', data=b'', headers={'User-Agent':'Agenda-Nubia-Backup/1.0 (+https://github.com/kmimportsz/Agenda-Nubia)','Authorization':'Bearer '+jwt})
           try:
-              response=urllib.request.urlopen(req,timeout=60)
+              response=urllib.request.urlopen(req,timeout=55)
           except urllib.error.HTTPError as e:
               print(e.code, e.read(110) if e.code in [401,503] else "Erro na autenticação ou na cópia")
               raise
