@@ -15,6 +15,7 @@ function decode(part) {
   );
 }
 export async function authorized(request) {
+  let phase = "format";
   try {
     const auth = request.headers.get("Authorization") || "";
     if (
@@ -41,7 +42,22 @@ export async function authorized(request) {
       !["schedule", "workflow_dispatch", "push"].includes(c.event_name) ||
       !(c.exp > t && c.nbf <= t + 10 && c.iat >= t - 600 && c.iat <= t + 10)
     )
-      return false;
+      throw Object.assign(
+        new Error(
+          alg !== "RS256" || !kid
+            ? "Unsupported JWT"
+            : !(
+                  c.exp > t &&
+                  c.nbf <= t + 10 &&
+                  c.iat >= t - 600 &&
+                  c.iat <= t + 10
+                )
+              ? "Expired JWT"
+              : "Origin invalid",
+        ),
+        { status: 401 },
+      );
+    phase = "discovery";
     const res = await fetch(issuer + "/.well-known/jwks", {
       redirect: "error",
       headers: {
@@ -59,6 +75,7 @@ export async function authorized(request) {
     );
     if (!jwk)
       throw Object.assign(new Error("JWKS key unavailable"), { status: 503 });
+    phase = "import";
     const key = await crypto.subtle.importKey(
       "jwk",
       jwk,
@@ -66,16 +83,19 @@ export async function authorized(request) {
       false,
       ["verify"],
     );
-    return crypto.subtle.verify(
+    phase = "signature";
+    return await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
       key,
       decode(sig),
       new TextEncoder().encode(head + "." + body),
     );
   } catch (e) {
-    if (e.status === 503) throw e;
+    if (e.status === 503 || e.status === 401) throw e;
     if (e.name === "DataError")
       throw Object.assign(new Error("JWKS data"), { status: 503 });
-    return false;
+    throw Object.assign(new Error("OIDC " + phase), {
+      status: phase === "format" ? 401 : 503,
+    });
   }
 }
