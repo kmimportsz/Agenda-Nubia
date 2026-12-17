@@ -88,6 +88,29 @@ try {
             await name.fill("Teste Fictícia");
           }
           await page.getByText("Tudo salvo ✓", { exact: true }).waitFor();
+          const priceField="Valor do atendimento (R$)";
+          const total=page.locator(".goal-hero > strong");
+          const normalize=s=>s.replace(/\s/g,"");
+          await button("Metas").click();
+          assert.match(normalize(await total.innerText()),/^R\$0,00de/);
+          await button("Agenda").click();
+          await page.getByLabel("Opções do atendimento").first().click();
+          await page.getByLabel(priceField).fill("137,89");
+          await button("Salvar valor").click();
+          await page.getByText("Valor salvo e atualizado na meta.",{exact:true}).waitFor();
+          await page.getByRole("button",{name:"Fechar",exact:true}).click();
+          await button("Metas").click();
+          assert.match(normalize(await total.innerText()),/^R\$137,89de/);
+          await page.reload();
+          await button("Agenda").waitFor();
+          await button("Agenda").click();
+          await page.getByLabel("Opções do atendimento").first().click();
+          await page.waitForFunction(()=>document.querySelector('input[placeholder="0,00"]')?.value==="137.89");
+          await page.getByRole("button",{name:"Fechar",exact:true}).click();
+          await button("Metas").click();
+          assert.match(normalize(await total.innerText()),/^R\$137,89de/);
+          await button("Agenda").click();
+          console.log("Preço real, meta imediata e reload OK");
           await page.waitForFunction(
             async () =>
               !!(await navigator.serviceWorker.getRegistration())?.active,
@@ -109,6 +132,7 @@ try {
           reopened.setDefaultTimeout(10000);
           await reopened.goto(base);
           await reopened.getByText("Meta mensal", { exact: true }).waitFor();
+          assert.match(normalize(await reopened.locator(".goal-hero > strong").innerText()),/^R\$137,89de/);
           await reopened
             .getByRole("button", { name: "Agenda", exact: true })
             .click();

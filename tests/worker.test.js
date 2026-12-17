@@ -165,6 +165,15 @@ test("Worker e SQLite D1 isolado", async (t) => {
     const f = { id, price: 200.01, received: 200.02, version: 0 };
     assert.equal((await call("business.finance", f, a)).status, 400);
     await rpc("business.finance", { ...f, received: 157.91 });
+    const fresh=await login();
+    const persisted=(await rpc("business.snapshot",{},fresh)).finance.find(x=>x.id===id);
+    assert.equal(persisted.price,200.01);
+    assert.equal(persisted.received,157.91);
+    await rpc("business.finance",{id,price:"237.89",received:persisted.received,version:persisted.version},fresh);
+    const updated=(await rpc("business.snapshot",{},b)).finance.find(x=>x.id===id);
+    assert.equal(updated.price,237.89);
+    assert.equal(updated.received,157.91);
+    assert.equal((await call("business.finance",{id,price:300,received:157.91,version:persisted.version},a)).status,409);
     const w = {
       id: uid(),
       name: "Fictícia X",

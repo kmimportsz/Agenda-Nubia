@@ -149,7 +149,7 @@ test("fechamentos e divulgação natalina", () => {
 });
 
 import { finances } from "../src/finance.js";
-test("ticket realizado, previsão, sinais, cancelados e centavos", () => {
+test("meta usa somente preços registrados, sem estimativas por ticket", () => {
   const rows = ["done", "done", "done", "pending", "cancelled"].map(
     (status, id) => ({
       status,
@@ -179,10 +179,25 @@ test("ticket realizado, previsão, sinais, cancelados e centavos", () => {
     },
   ];
   const d = finances({ finance, goals, waitlist }, rows, "2026-12");
-  assert.equal(d.actualTicket, 150.15);
-  assert.equal(d.ticket, 175);
-  assert.equal(d.projected, 675.31);
+  assert.equal(d.unpriced.length, 1);
+  assert.equal(d.projected, 500.31);
   assert.equal(d.received, 250.05);
-  assert.equal(d.potential, 175);
-  assert.equal(d.percent, 68);
+  assert.equal(d.potential, 50);
+  assert.equal(d.percent, 50);
+});
+
+test("valor manual de 137,89 entra na meta uma única vez e acompanha remarcação",()=>{
+ const row={id:"a",name:"Cliente teste",day:"2026-12-17",time:"10:00",status:"pending"};
+ const data={finance:[],goals:[{month:context,target:1000,other_revenue:0,ticket:160}]};
+ const total=(r=row)=>finances(data,[r],"2026-12").projected;
+ assert.equal(total(),0);
+ data.finance=[{appointment_id:"a",price:137.89,estimated:false,received:0}];
+ assert.equal(total(),137.89);
+ data.finance[0].price=215.75;
+ assert.equal(total(),215.75);
+ assert.equal(total({...row,status:"done"}),215.75);
+ assert.equal(total({...row,status:"cancelled"}),0);
+ assert.equal(total({...row,deleted_at:"2026-12-17"}),0);
+ assert.equal(total({...row,day:"2027-01-01"}),0);
+ assert.equal(finances(data,[{...row,day:"2027-01-01"}],"2027-01").projected,215.75);
 });

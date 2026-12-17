@@ -12,16 +12,12 @@ export function finances(data, rows, month) {
   const appointments = activeRows(rows)
     .filter((r) => r.day.startsWith(month))
     .sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time));
-  const ticket = Number(goal.ticket || 160);
-  const billable = appointments.filter(
-    (r) =>
-      ledger.has(r.id) || !/^(minha unha|minhas unhas)$/i.test(r.name.trim()),
-  );
+  const billable = appointments.filter(r => ledger.has(r.id) && !ledger.get(r.id).estimated);
   const valueFor = (r) => {
     const f = ledger.get(r.id);
     return f && !f.estimated
       ? Number(f.price)
-      : Math.max(ticket, Number(f?.received || 0));
+      : 0;
   };
   const excludedIds = new Set(
     waiting
@@ -62,10 +58,7 @@ export function finances(data, rows, month) {
   const completedPriced = completed.filter(
     (r) => ledger.has(r.id) && !ledger.get(r.id).estimated,
   );
-  const actualTicket = completedPriced.length
-    ? sum(completedPriced, (r) => Number(ledger.get(r.id).price)) /
-      completedPriced.length
-    : null;
+  const unpriced = appointments.filter(r => !ledger.has(r.id) || ledger.get(r.id).estimated);
   const activeWait = waiting.filter(
     (w) => !w.deleted_at && ["signal", "availability"].includes(w.status),
   );
@@ -76,7 +69,7 @@ export function finances(data, rows, month) {
   );
   const waitValue = (w) =>
     w.estimated
-      ? Math.max(ticket, Number(w.signal_received || 0))
+      ? Number(w.signal_received || 0)
       : Number(w.price);
   const potential = sum(monthlyWait, waitValue);
   const projected = sum([confirmed, Number(goal.other_revenue)], (n) => n);
@@ -89,7 +82,7 @@ export function finances(data, rows, month) {
     ledger,
     goal,
     appointments,
-    ticket,
+    unpriced,
     valueFor,
     billable,
     confirmed,
@@ -97,8 +90,7 @@ export function finances(data, rows, month) {
     received,
     completed,
     completedPriced,
-    actualTicket,
-    activeWait,
+     activeWait,
     monthlyWait,
     waitValue,
     potential,

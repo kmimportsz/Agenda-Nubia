@@ -100,10 +100,39 @@ export function Rules({day,rules,store}) {
   </>;
 }
 
-export function Details({row,store,close,select}) {
+export function Details({row,store,close,select,onFinance,pending}) {
   const [history,setHistory]=useState(null);
   const [error,setError]=useState('');
+  const [financial,setFinancial]=useState(null),[price,setPrice]=useState(''),[loadingPrice,setLoadingPrice]=useState(true),[savingPrice,setSavingPrice]=useState(false),[priceNotice,setPriceNotice]=useState(''),[priceError,setPriceError]=useState('');
+  const rowId=row?.id;
+  async function loadPrice() {
+    setLoadingPrice(true);setPriceError('');
+    try {
+      const result=await store.business('snapshot');
+      const saved=result.finance.find(f=>f.appointment_id===rowId);
+      setFinancial(saved||{version:0,received:0});
+      setPrice(saved&&!saved.estimated?String(saved.price):'');
+    } catch(e){setPriceError(e.message||'Não foi possível carregar o valor.');}
+    finally{setLoadingPrice(false);}
+  }
+  React.useEffect(()=>{if(rowId)void loadPrice();},[rowId,store]);
   if (!row) return null;
+  async function savePrice(event) {
+    event.preventDefault();
+    if(savingPrice||!financial||pending)return;
+    const raw=price.trim().replace(',','.');
+    if(!/^\d+(\.\d{1,2})?$/.test(raw)||Number(raw)>10000||Number(raw)<Number(financial.received||0)){
+      setPriceError('Informe um valor válido, igual ou superior ao sinal já recebido.');return;
+    }
+    setSavingPrice(true);setPriceError('');setPriceNotice('');
+    try {
+      const result=await store.business('finance',{id:row.id,version:financial.version||0,price:raw,received:financial.received||0});
+      const saved=result.finance.find(f=>f.appointment_id===row.id);
+      if(!saved||saved.estimated||Number(saved.price)!==Number(raw))throw Error('O servidor não confirmou o valor.');
+      setFinancial(saved);setPrice(String(saved.price));onFinance?.(result);setPriceNotice('Valor salvo e atualizado na meta.');
+    } catch(e){setPriceError(e.message||'Não foi possível salvar o valor.');}
+    finally{setSavingPrice(false);}
+  }
   async function load() {
     try{setHistory(await store.history(row.id));}catch(error){setError(error.message);}
   }
@@ -114,6 +143,15 @@ export function Details({row,store,close,select}) {
     <p className="period">{row.name||'(sem nome)'}</p>
     <div className="form-grid"><label>Remarcar para<input type="date" value={row.day} onChange={e=>{if(isDate(e.target.value)&&store.update(row.id,{day:e.target.value}))select(e.target.value);}}/></label>
     <label>Horário<input type="time" value={row.time} onChange={e=>{if(isTime(e.target.value))store.update(row.id,{time:e.target.value});}}/></label></div>
+    {row.status!=='cancelled'&&!row.deleted_at&&row.name.trim()&&<form className="business-form" onSubmit={savePrice}>
+      <label>Valor do atendimento (R$)<input type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={price} onChange={e=>{setPrice(e.target.value);setPriceNotice('');}} disabled={loadingPrice||savingPrice||!financial} required/></label>
+      {financial&&Number(financial.received)>0&&<small>Sinal já registrado: {Number(financial.received).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</small>}
+      <button className="button primary" disabled={loadingPrice||savingPrice||!financial||pending||!price.trim()}>{savingPrice?'Salvando…':'Salvar valor'}</button>
+      {loadingPrice&&<small role="status">Carregando valor…</small>}
+      {pending&&<small>Aguarde a sincronização da agenda.</small>}
+      {priceNotice&&<small role="status" className="business-success">{priceNotice}</small>}
+      {priceError&&<><p role="alert" className="warning">{priceError}</p><button type="button" className="button subtle" disabled={savingPrice||loadingPrice} onClick={()=>void loadPrice()}>Atualizar valor</button></>}
+    </form>}
     <p className="muted">{statuses[row.status]}{row.completed_at?' · '+new Date(row.completed_at).toLocaleString('pt-BR'):''}</p>
     <div className="dialog-actions">
       <button className="button secondary" onClick={()=>{if(store.update(crypto.randomUUID(),{day:row.day,time:row.time,name:row.name}))close();}}>Duplicar</button>
