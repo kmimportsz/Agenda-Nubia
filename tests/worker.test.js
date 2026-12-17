@@ -157,23 +157,45 @@ test("Worker e SQLite D1 isolado", async (t) => {
       month: "2035-12-01",
       target: 15000,
       other_revenue: 0,
-      ticket: 175.25,
       version: 0,
     };
-    await rpc("business.goal", goal);
+    const initial = await rpc("business.goal", goal);
+    assert.equal(initial.goals[0].ticket, undefined);
     assert.equal((await call("business.goal", goal, b)).status, 409);
     const f = { id, price: 200.01, received: 200.02, version: 0 };
     assert.equal((await call("business.finance", f, a)).status, 400);
     await rpc("business.finance", { ...f, received: 157.91 });
-    const fresh=await login();
-    const persisted=(await rpc("business.snapshot",{},fresh)).finance.find(x=>x.id===id);
-    assert.equal(persisted.price,200.01);
-    assert.equal(persisted.received,157.91);
-    await rpc("business.finance",{id,price:"237.89",received:persisted.received,version:persisted.version},fresh);
-    const updated=(await rpc("business.snapshot",{},b)).finance.find(x=>x.id===id);
-    assert.equal(updated.price,237.89);
-    assert.equal(updated.received,157.91);
-    assert.equal((await call("business.finance",{id,price:300,received:157.91,version:persisted.version},a)).status,409);
+    const fresh = await login();
+    const persisted = (await rpc("business.snapshot", {}, fresh)).finance.find(
+      (x) => x.id === id,
+    );
+    assert.equal(persisted.price, 200.01);
+    assert.equal(persisted.received, 157.91);
+    await rpc(
+      "business.finance",
+      {
+        id,
+        price: "237.89",
+        received: persisted.received,
+        version: persisted.version,
+      },
+      fresh,
+    );
+    const updated = (await rpc("business.snapshot", {}, b)).finance.find(
+      (x) => x.id === id,
+    );
+    assert.equal(updated.price, 237.89);
+    assert.equal(updated.received, 157.91);
+    assert.equal(
+      (
+        await call(
+          "business.finance",
+          { id, price: 300, received: 157.91, version: persisted.version },
+          a,
+        )
+      ).status,
+      409,
+    );
     const w = {
       id: uid(),
       name: "Fictícia X",
@@ -205,6 +227,40 @@ test("Worker e SQLite D1 isolado", async (t) => {
         .deleted_at,
     );
   });
+  await t.test(
+    "valores inválidos e preço abaixo do recebido não substituem o valor real",
+    async () => {
+      const old = (await rpc("business.snapshot")).finance.find(
+        (r) => r.id === id,
+      );
+      for (const price of [
+        "",
+        "-1",
+        "20.001",
+        "1e2",
+        "10000.01",
+        "100",
+        null,
+        false,
+        {},
+      ]) {
+        assert.equal(
+          (
+            await call(
+              "business.finance",
+              { id, price, received: old.received, version: old.version },
+              a,
+            )
+          ).status,
+          400,
+        );
+      }
+      assert.deepEqual(
+        (await rpc("business.snapshot")).finance.find((r) => r.id === id),
+        old,
+      );
+    },
+  );
   await t.test("importação de mil linhas com ruído", async () => {
     const input =
       Array.from(

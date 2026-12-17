@@ -1,11 +1,14 @@
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-Chrome [ 440.4000000001397, 1280, 1280, 0, false ]
+Chrome [ 349.5, 1280, 1280, 0, false ]
+Preço real, meta imediata e reload OK
 offline OK
 Agenda-Nubia.pdf
 Agenda-Nubia.xlsx
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-Pixel 7 [ 579.1999999999534, 412, 412, 0, false ]
+Pixel 7 [ 300.29999999998836, 412, 412, 0, false ]
 sincronizado
-Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-iPhone 13 [ 818, 390, 390, 0, false ]
+iPhone 13 [ 429, 390, 390, 0, false ]
 sincronizado
+Valores inválidos e perda de conexão não alteraram os R$ 137,89
+Edição para R$ 215,75 sem duplicar, sincronizada no WebKit móvel
+Persistência após recarga, encerramento completo do Chrome e nova autenticação
+Cancelamento, reativação, exclusão e recuperação OK
+Remarcação para o mês seguinte e edição da meta sem ticket OK

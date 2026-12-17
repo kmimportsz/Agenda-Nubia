@@ -144,7 +144,7 @@ export function Details({row,store,close,select,onFinance,pending}) {
     <div className="form-grid"><label>Remarcar para<input type="date" value={row.day} onChange={e=>{if(isDate(e.target.value)&&store.update(row.id,{day:e.target.value}))select(e.target.value);}}/></label>
     <label>Horário<input type="time" value={row.time} onChange={e=>{if(isTime(e.target.value))store.update(row.id,{time:e.target.value});}}/></label></div>
     {row.status!=='cancelled'&&!row.deleted_at&&row.name.trim()&&<form className="business-form" onSubmit={savePrice}>
-      <label>Valor do atendimento (R$)<input type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={price} onChange={e=>{setPrice(e.target.value);setPriceNotice('');}} disabled={loadingPrice||savingPrice||!financial} required/></label>
+      <label>Valor do atendimento (R$)<input type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={price} onChange={e=>{setPrice(e.target.value);setPriceError('');setPriceNotice('');}} disabled={loadingPrice||savingPrice||!financial} required/></label>
       {financial&&Number(financial.received)>0&&<small>Sinal já registrado: {Number(financial.received).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</small>}
       <button className="button primary" disabled={loadingPrice||savingPrice||!financial||pending||!price.trim()}>{savingPrice?'Salvando…':'Salvar valor'}</button>
       {loadingPrice&&<small role="status">Carregando valor…</small>}

@@ -27,16 +27,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium webkit
           sudo apt-get install -y poppler-utils
-          npx wrangler d1 migrations apply agenda-nubia --local
-          npx wrangler dev --local --port 8787 > /tmp/nubia-http.log 2>&1 &
-          npx wrangler dev --local --port 8790 --local-protocol https > /tmp/nubia-https.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -fsS http://localhost:8787/ >/dev/null && curl -kfsS https://localhost:8790/ >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS http://localhost:8787/ >/dev/null
-          curl -kfsS https://localhost:8790/ >/dev/null
-          node tests/browser.mjs
+          bash tests/run-browser.sh
   release:
     if: github.repository == 'kmimportsz/Agenda-Nubia' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify

@@ -237,14 +237,16 @@ export function apply(data, op, p, role) {
     if (op === "business.goal") {
       const id = p.month;
       check(date(id) && id.endsWith("-01"));
-      const target = money(p.target, 1e7),
-        ticket = money(p.ticket);
-      check(target > 0 && ticket > 0);
+      const target = money(p.target, 1e7);
+      check(target > 0);
       save("goals", {
         id,
         month: id,
         target,
-        ticket,
+        // Retain legacy metadata without requiring or applying it to revenue.
+        ...(data.goals.get(id)?.ticket != null
+          ? { ticket: data.goals.get(id).ticket }
+          : {}),
         other_revenue: money(p.other_revenue, 1e7),
         version: version(data.goals.get(id)),
       });

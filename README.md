@@ -16,7 +16,7 @@ npx wrangler d1 migrations apply agenda-nubia --local
 npx wrangler dev --local --port 8787
 ```
 
-Para o ensaio visual use um diretório de trabalho descartável e D1 local sem dados pessoais. Em outro terminal, execute também `npx wrangler dev --local --port 8790 --local-protocol https`. Instale os navegadores com `npx playwright install --with-deps chromium webkit` e disponibilize pdftotext. Execute `node tests/browser.mjs`. O ensaio grava dados fictícios apenas no emulador e revoga a chave local ao terminar. Os arquivos exportados ficam em test-results. Para repetir do zero use uma cópia de trabalho limpa.
+Para o ensaio visual, pare os servidores locais nas portas 8787 e 8790. Instale os navegadores com `npx playwright install --with-deps chromium webkit` e disponibilize OpenSSL e pdftotext. Após o build, execute `bash tests/run-browser.sh`. A suíte cria diretório temporário, D1 emulado, certificado de teste e perfis de navegador independentes. O teste de preços reutiliza o atendimento fictício da etapa de exportação. Nenhuma conexão ao D1 remoto é necessária.
 
 ## Operação
 

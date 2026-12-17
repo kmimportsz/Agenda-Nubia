@@ -2,25 +2,27 @@
 > agenda-nubia@1.0.0 test
 > node --test tests/*.test.js
 
-✔ texto desorganizado traz os 12 registros, seis dias, nomes e horários corretos (12.792885ms)
-✔ cabeçalhos parciais e datas completas, nomes compostos, acentos e WhatsApp (0.708641ms)
-✔ prévia identifica duplicidade, coincidência e proximidade (0.313395ms)
-✔ mil agendamentos preservados e distribuídos por datas (19.766894ms)
-✔ fechamentos e divulgação natalina (6.423242ms)
-✔ ticket realizado, previsão, sinais, cancelados e centavos (0.49161ms)
+✔ texto desorganizado traz os 12 registros, seis dias, nomes e horários corretos (49.557183ms)
+✔ cabeçalhos parciais e datas completas, nomes compostos, acentos e WhatsApp (1.084108ms)
+✔ prévia identifica duplicidade, coincidência e proximidade (0.407494ms)
+✔ mil agendamentos preservados e distribuídos por datas (53.643983ms)
+✔ fechamentos e divulgação natalina (41.867261ms)
+✔ meta usa somente preços registrados, sem estimativas por ticket (0.761679ms)
+✔ valor manual de 137,89 entra na meta uma única vez e acompanha remarcação (0.494764ms)
 ▶ Worker e SQLite D1 isolado
-  ✔ autenticação, origem, autorização e logout (36.884918ms)
-  ✔ cadastro, idempotência, edição simultânea, lixeira e recuperação (294.998326ms)
-  ✔ duplicidade, conflito, bloqueio e disponibilidade (101.668907ms)
-  ✔ metas, recebimento, sinal e confirmação atômica (186.461734ms)
-  ✔ importação de mil linhas com ruído (149.905189ms)
-  ✔ backup diário e restauração local (223.87463ms)
-✔ Worker e SQLite D1 isolado (1609.665956ms)
-ℹ tests 13
+  ✔ autenticação, origem, autorização e logout (34.259701ms)
+  ✔ cadastro, idempotência, edição simultânea, lixeira e recuperação (246.039397ms)
+  ✔ duplicidade, conflito, bloqueio e disponibilidade (87.038507ms)
+  ✔ metas, recebimento, sinal e confirmação atômica (241.132859ms)
+  ✔ valores inválidos e preço abaixo do recebido não substituem o valor real (161.322932ms)
+  ✔ importação de mil linhas com ruído (138.258554ms)
+  ✔ backup diário e restauração local (170.508114ms)
+✔ Worker e SQLite D1 isolado (1588.819953ms)
+ℹ tests 15
 ℹ suites 0
-ℹ pass 13
+ℹ pass 15
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2122.533297
+ℹ duration_ms 2520.957434

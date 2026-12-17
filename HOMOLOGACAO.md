@@ -8,11 +8,12 @@ A base foi o commit 6283cbedfda470ed30373f687d7d065f17b96070 do repositório kmi
 
 | Ensaio | Resultado observado |
 | --- | --- |
-| npm test | 13 testes aprovados pelo executor Node, contando o agrupamento D1. Nenhuma falha. |
+| npm test | 15 testes aprovados pelo executor Node, contando o agrupamento D1. Nenhuma falha. |
 | Colagem | Texto desordenado, datas parciais, WhatsApp, acentos, ambiguidades e duplicidade. Mil registros importados pelo Worker no D1 emulado. |
 | Edição | Inclusão, histórico, repetição idempotente, lixeira e recuperação passaram. Duas sessões alterando o mesmo campo resultaram em uma gravação e um conflito. |
 | Agenda | Bloqueio, consulta, horário ocupado, duplicidade, lista manual, sinal sem horário, confirmação e exclusão vinculada passaram. |
-| Finanças | Ticket real de R$ 150,15, estimado de R$ 175,00, previsão de R$ 675,31 e recebido de R$ 250,05 no cenário de teste. Rejeitados valor recebido acima do preço e versão antiga da meta. |
+| Finanças | A meta passou de R$ 0,00 para R$ 137,89 e depois para R$ 215,75. O preço persistiu após fechar o navegador e depois de nova autenticação. Cancelar e excluir retiraram o valor. Reativar e recuperar devolveram o valor. Remarcar transferiu os R$ 215,75 para o mês seguinte. |
+| Preço ausente e falhas | Preços antigos marcados como estimativas e atendimentos sem preço ficam fora da previsão. Sinais recebidos continuam registrados. Entradas inválidas e uma tentativa offline preservaram o preço salvo. |
 | Exportação | Download pelo Chrome for Testing. O texto extraído do PDF e a tabela de strings do XLSX continham o atendimento fictício. |
 | Sincronização | Edição offline, fechamento da página, reabertura offline via service worker, reconexão e leitura do mesmo nome em contextos independentes de Chromium e WebKit. |
 | Interface | Chrome for Testing em 1280 px, Pixel 7 emulado em 412 px e iPhone 13 emulado em 390 px. Sem transbordamento horizontal na agenda. Axe sem violações nas telas verificadas de metas e agenda. |
@@ -29,7 +30,7 @@ Nenhuma operação foi dirigida a arquivos, repositório, dados, credenciais ou 
 
 ## Homologação da publicação
 
-- [Entrada Pages](https://kmimportsz.github.io/Agenda-Nubia/) e [Worker](https://agenda-nubia.km-prospect-ai-app.workers.dev/) verificados por HTTPS. O Worker publicado recebeu a versão bbd3cc5b276d40ccb4d4e194b51d22ff. Acesso pelo campo manual no Chromium e por fragmento no WebKit. Reabertura autenticada, service worker ativo e zero erros JavaScript observados. Instalação e desinstalação via protocolo de desenvolvimento do Chrome em perfil de teste. Em perfil persistente, o Chrome não indicou nenhum impedimento e a PWA foi instalada, iniciada e removida no ambiente de teste.
+- [Entrada Pages](https://kmimportsz.github.io/Agenda-Nubia/) e [Worker](https://agenda-nubia.km-prospect-ai-app.workers.dev/) verificados por HTTPS. Na primeira publicação, o Worker recebeu a versão bbd3cc5b276d40ccb4d4e194b51d22ff. Acesso pelo campo manual no Chromium e por fragmento no WebKit. Reabertura autenticada, service worker ativo e zero erros JavaScript observados. Instalação e desinstalação via protocolo de desenvolvimento do Chrome em perfil de teste. Em perfil persistente, o Chrome não indicou nenhum impedimento e a PWA foi instalada, iniciada e removida no ambiente de teste.
 - Duas sessões independentes no Worker escreveram e consultaram o mesmo atendimento fictício. A leitura após sair e entrar recuperou a versão 2. Sem sessão ou com chave inválida a API respondeu 401.
 - [Backup acionado pelo GitHub](https://github.com/kmimportsz/Agenda-Nubia/actions/runs/49696439159) com assinatura OIDC. Os cinco documentos do D1 remoto foram restaurados em Miniflare isolado e comparados integralmente. Após limpeza, a consulta registrou zero documentos ativos, zero cópias fictícias, uma chave cadastrada e zero sessões. A primeira execução pelo horário diário ainda precisa ser observada.
 - A conta já atingiu cinco agendamentos gratuitos na Cloudflare. O fluxo backup.yml executa diariamente às 06h15 UTC no GitHub e só pode solicitar uma cópia. Nenhum agendamento de outra aplicação foi modificado.

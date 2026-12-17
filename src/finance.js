@@ -6,18 +6,17 @@ export function finances(data, rows, month) {
     month: month + "-01",
     target: 15000,
     other_revenue: 0,
-    ticket: 160,
     version: 0,
   };
   const appointments = activeRows(rows)
     .filter((r) => r.day.startsWith(month))
     .sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time));
-  const billable = appointments.filter(r => ledger.has(r.id) && !ledger.get(r.id).estimated);
+  const billable = appointments.filter(
+    (r) => ledger.has(r.id) && !ledger.get(r.id).estimated,
+  );
   const valueFor = (r) => {
     const f = ledger.get(r.id);
-    return f && !f.estimated
-      ? Number(f.price)
-      : 0;
+    return f && !f.estimated ? Number(f.price) : 0;
   };
   const excludedIds = new Set(
     waiting
@@ -32,6 +31,12 @@ export function finances(data, rows, month) {
     billable.filter((r) => !excludedIds.has(r.id)),
     valueFor,
   );
+  const applied = sum(
+    billable.filter((r) => !excludedIds.has(r.id)),
+    (r) => Number(ledger.get(r.id).received || 0),
+  );
+  const balance =
+    Math.max(0, Math.round(confirmed * 100) - Math.round(applied * 100)) / 100;
   const recorded = sum(appointments, (r) =>
     Number(ledger.get(r.id)?.received || 0),
   );
@@ -58,7 +63,9 @@ export function finances(data, rows, month) {
   const completedPriced = completed.filter(
     (r) => ledger.has(r.id) && !ledger.get(r.id).estimated,
   );
-  const unpriced = appointments.filter(r => !ledger.has(r.id) || ledger.get(r.id).estimated);
+  const unpriced = appointments.filter(
+    (r) => !ledger.has(r.id) || ledger.get(r.id).estimated,
+  );
   const activeWait = waiting.filter(
     (w) => !w.deleted_at && ["signal", "availability"].includes(w.status),
   );
@@ -68,9 +75,7 @@ export function finances(data, rows, month) {
       : w.created_at.slice(0, 7) === month,
   );
   const waitValue = (w) =>
-    w.estimated
-      ? Number(w.signal_received || 0)
-      : Number(w.price);
+    w.estimated ? Number(w.signal_received || 0) : Number(w.price);
   const potential = sum(monthlyWait, waitValue);
   const projected = sum([confirmed, Number(goal.other_revenue)], (n) => n);
   const percent = Math.min(
@@ -86,11 +91,12 @@ export function finances(data, rows, month) {
     valueFor,
     billable,
     confirmed,
+    balance,
     recorded,
     received,
     completed,
     completedPriced,
-     activeWait,
+    activeWait,
     monthlyWait,
     waitValue,
     potential,
