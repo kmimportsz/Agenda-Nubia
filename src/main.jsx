@@ -144,7 +144,7 @@ function Agenda({access,closeAccess}) {
     {modal==='availability'&&<Modal title="Horários disponíveis" close={clear} wide><Availability day={day} rows={rows} rules={state.rules} store={store} pending={state.pending}/></Modal>}
     {modal==='reports'&&<Modal title="Fechamentos e exportações" close={clear} wide><Reports rows={rows} day={day}/></Modal>}
     {modal==='rules'&&<Modal title="Fechar agenda" close={clear}><Rules day={day} rules={state.rules} store={store}/></Modal>}
-    {modal==='details'&&<Modal title="Editar atendimento" close={clear}><Details key={selected?.id} row={selected} store={store} close={clear} select={select} pending={state.pending} onFinance={data=>window.dispatchEvent(new CustomEvent('nubia:finance-saved',{detail:data}))}/></Modal>}
+    {modal==='details'&&<Modal title="Editar atendimento" close={clear}><Details key={selected?.id} row={selected} store={store} close={clear} select={select} onFinance={data=>window.dispatchEvent(new CustomEvent('nubia:finance-saved',{detail:data}))}/></Modal>}
     {modal==='trash'&&<Modal title="Lixeira" close={clear}><p className="muted">Os registros podem ser recuperados por até 30 dias.</p>
       {state.rows.filter(row=>row.deleted_at).length===0&&<p>Nenhum atendimento na lixeira.</p>}
       {state.rows.filter(row=>row.deleted_at).map(row=><div className="review-issue" key={row.id}><span>{row.name||'(sem nome)'}<br/>{dayLabel(row.day)} · {row.time}</span><button className="button secondary" onClick={()=>store.update(row.id,{deleted_at:null})}>Recuperar</button></div>)}

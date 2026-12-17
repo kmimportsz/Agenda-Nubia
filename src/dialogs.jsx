@@ -100,7 +100,7 @@ export function Rules({day,rules,store}) {
   </>;
 }
 
-export function Details({row,store,close,select,onFinance,pending}) {
+export function Details({row,store,close,select,onFinance}) {
   const [history,setHistory]=useState(null);
   const [error,setError]=useState('');
   const [financial,setFinancial]=useState(null),[price,setPrice]=useState(''),[loadingPrice,setLoadingPrice]=useState(true),[savingPrice,setSavingPrice]=useState(false),[priceNotice,setPriceNotice]=useState(''),[priceError,setPriceError]=useState('');
@@ -119,7 +119,7 @@ export function Details({row,store,close,select,onFinance,pending}) {
   if (!row) return null;
   async function savePrice(event) {
     event.preventDefault();
-    if(savingPrice||!financial||pending)return;
+    if(savingPrice||!financial)return;
     const raw=price.trim().replace(',','.');
     if(!/^\d+(\.\d{1,2})?$/.test(raw)||Number(raw)>10000||Number(raw)<Number(financial.received||0)){
       setPriceError('Informe um valor válido, igual ou superior ao sinal já recebido.');return;
@@ -146,9 +146,8 @@ export function Details({row,store,close,select,onFinance,pending}) {
     {row.status!=='cancelled'&&!row.deleted_at&&row.name.trim()&&<form className="business-form" onSubmit={savePrice}>
       <label>Valor do atendimento (R$)<input type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={price} onChange={e=>{setPrice(e.target.value);setPriceError('');setPriceNotice('');}} disabled={loadingPrice||savingPrice||!financial} required/></label>
       {financial&&Number(financial.received)>0&&<small>Sinal já registrado: {Number(financial.received).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</small>}
-      <button className="button primary" disabled={loadingPrice||savingPrice||!financial||pending||!price.trim()}>{savingPrice?'Salvando…':'Salvar valor'}</button>
+      <button className="button primary" disabled={loadingPrice||savingPrice||!financial||!price.trim()}>{savingPrice?'Salvando…':'Salvar valor'}</button>
       {loadingPrice&&<small role="status">Carregando valor…</small>}
-      {pending&&<small>Aguarde a sincronização da agenda.</small>}
       {priceNotice&&<small role="status" className="business-success">{priceNotice}</small>}
       {priceError&&<><p role="alert" className="warning">{priceError}</p><button type="button" className="button subtle" disabled={savingPrice||loadingPrice} onClick={()=>void loadPrice()}>Atualizar valor</button></>}
     </form>}

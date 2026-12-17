@@ -50,6 +50,93 @@ export async function testPrices(token) {
     await agenda();
     await details();
     await expect(field()).toHaveValue("137.89");
+    // A conflict on a different appointment must not disable this price.
+    const conflictKey = await page.evaluate(() => {
+      const id = crypto.randomUUID(),
+        key = Object.keys(localStorage)
+          .find((k) => k.endsWith(":cache"))
+          .replace(/cache$/, "op:" + id);
+      const row = crypto.randomUUID();
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          id,
+          entries: [
+            { id: row, base: {}, patch: { name: "Outro atendimento" } },
+          ],
+          created: Date.now(),
+          conflict: { [row]: "Conflito de teste" },
+        }),
+      );
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+      return key;
+    });
+    await expect(button("Salvar valor")).toBeEnabled();
+    await field().fill("137,88");
+    await button("Salvar valor").click();
+    await page.getByText("Valor salvo e atualizado na meta.").waitFor();
+    await expect
+      .poll(() => page.evaluate((k) => !!localStorage.getItem(k), conflictKey))
+      .toBe(true);
+    await page.evaluate((key) => {
+      const op = JSON.parse(localStorage.getItem(key));
+      const snapshot = JSON.parse(
+        localStorage.getItem(
+          Object.keys(localStorage).find((k) => k.endsWith(":cache")),
+        ),
+      );
+      const current = snapshot.rows[0].id;
+      op.entries[0].id = current;
+      op.conflict = { [current]: "Conflito neste atendimento" };
+      localStorage.setItem(key, JSON.stringify(op));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    }, conflictKey);
+    await field().fill("789,00");
+    await button("Salvar valor").click();
+    await expect(page.locator("dialog [role=alert]")).toContainText(
+      "Revisar alterações",
+    );
+    await expect(field()).toHaveValue("789,00");
+    await page.evaluate((key) => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    }, conflictKey);
+    await close();
+    await goals("137,88");
+    await agenda();
+    // Hold the current appointment write until after the user presses Save.
+    await page.evaluate(() => {
+      const orig = window.fetch.bind(window);
+      const gate = new Promise((resolve) => {
+        window.releaseWrite = resolve;
+      });
+      window.operations = [];
+      window.fetch = async (url, opts) => {
+        const op = opts?.body && JSON.parse(opts.body).operation;
+        if (op === "write" || op === "business.finance")
+          window.operations.push(op);
+        if (op === "write") await gate;
+        return orig(url, opts);
+      };
+    });
+    await page
+      .getByLabel("Nome do atendimento")
+      .first()
+      .fill("Fictícia sincronizando");
+    await details();
+    await field().fill("137,89");
+    await button("Salvar valor").click({ timeout: 2500 });
+    await page.waitForFunction(() => window.operations.includes("write"));
+    assert.deepEqual(await page.evaluate(() => window.operations), ["write"]);
+    await page.evaluate(() => window.releaseWrite());
+    await page.getByText("Valor salvo e atualizado na meta.").waitFor();
+    assert.deepEqual(await page.evaluate(() => window.operations), [
+      "write",
+      "business.finance",
+    ]);
+    console.log(
+      "Conflito alheio preservado e preço salvo uma vez após edição pendente",
+    );
     for (const input of ["-10", "1,234", "1e3", "10000,01", "abc"]) {
       await field().fill(input);
       await button("Salvar valor").click();

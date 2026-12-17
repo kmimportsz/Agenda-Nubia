@@ -89,7 +89,9 @@ function createAgenda({ id }) {
   async function business(operation, payload = {}) {
     if (denied || !navigator.onLine)
       throw new Error("Conecte-se para acessar a lista de espera e metas.");
-    if (operation !== "snapshot" && pending())
+    if (operation === "finance") {
+      await syncAppointment(payload.id);
+    } else if (operation !== "snapshot" && pending())
       throw new Error("Aguarde a sincronização da agenda.");
     const prev = lastBusiness;
     const result = await request(
@@ -366,7 +368,54 @@ function createAgenda({ id }) {
       ? "Falha ao salvar ou sincronizar"
       : "Sem conexão";
   }
-  async function sync() {
+  let syncFlight;
+  function sync() {
+    // Share a running pass with the timer, reconnect handler and price form.
+    if (!syncFlight)
+      syncFlight = runSync().finally(() => {
+        syncFlight = null;
+      });
+    return syncFlight;
+  }
+
+  async function syncAppointment(appointmentId) {
+    // A pass which started before the edit may not have seen it yet.
+    for (let attempt = 0; ; attempt++) {
+      if (!running || denied)
+        throw Error("Entre novamente para salvar o valor.");
+      if (!navigator.onLine)
+        throw Error("Conecte-se e tente salvar o valor novamente.");
+      const related = queue().filter((op) =>
+        op.entries.some((entry) => entry.id === appointmentId),
+      );
+      if (readBlocked)
+        throw Error(
+          "Não foi possível ler as alterações deste dispositivo. Tente novamente.",
+        );
+      if (related.some((op) => op.conflict))
+        throw Error(
+          "Há um conflito neste atendimento. Abra Revisar alterações na agenda antes de salvar o valor.",
+        );
+      if (!related.length) {
+        const row = snapshot?.rows.find((r) => r.id === appointmentId);
+        if (
+          !row ||
+          row.deleted_at ||
+          row.status === "cancelled" ||
+          !row.name.trim()
+        )
+          throw Error("Atendimento indisponível. Confira os dados na agenda.");
+        return;
+      }
+      if (attempt >= 2)
+        throw Error(
+          "Não foi possível confirmar este atendimento. Confira a conexão e tente salvar novamente.",
+        );
+      await sync();
+    }
+  }
+
+  async function runSync() {
     if (busy || !running || denied) return;
     if (!navigator.onLine) {
       status = "Sem conexão";
